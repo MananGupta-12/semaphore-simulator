@@ -3,7 +3,7 @@
 **OS Visual Lab, Group G5 (Nexora)**
 
 * Live demo: `https://semaphore-simulator-silk.vercel.app`
-* Repository: `https://manangupta-12.github.io/semaphore-simulator/`
+* Repository: `https://github.com/MananGupta-12/semaphore-simulator`
 
 ## Overview
 
