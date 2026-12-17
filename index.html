@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semaphore and Critical Section Simulator | G5 Nexora</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <h1>OS VISUAL LAB<small>Interactive Learning Lab</small></h1>
+  <nav aria-label="Sections">
+    <button data-tab="overview">Overview</button>
+    <button data-tab="sim" class="active">Live Simulation</button>
+    <button data-tab="results">Results &amp; Test Cases</button>
+    <button data-tab="guide">Concept Guide</button>
+  </nav>
+  <footer>G5 | Nexora</footer>
+</aside>
+<main>
+  <header>
+    <h2>Semaphore and Critical Section Simulator</h2>
+    <span id="pMode" class="tag"></span><span id="pTick" class="tag"></span>
+  </header>
+
+  <section id="v-overview" class="view card">
+    <h3>Assignment objective</h3>
+    <p>Show how semaphores protect a critical section, and what goes wrong without them.</p>
+    <h3>How the simulator works</h3>
+    <p>Each process moves through Remainder, Entry, Critical Section and Exit, one stage per tick. Inside the critical section it reads <code>sharedCounter</code>, adds 1 to a private copy, then writes it back. If two processes overlap, one update can overwrite the other.</p>
+    <p>Run Case 1 and Case 2, then compare them under Results.</p>
+    <button id="btnLaunch" class="primary">Launch simulation</button>
+  </section>
+
+  <section id="v-sim" class="view active">
+    <div class="metrics">
+      <div class="card">Shared Counter (Actual)<b id="mCounter">0</b></div>
+      <div class="card">Expected Counter<b id="mExpected">0</b></div>
+      <div class="card">Lost Updates<b id="mLost">0</b></div>
+      <div class="card">ME Violations<b id="mViol">0</b></div>
+    </div>
+    <div id="banner" role="alert" hidden></div>
+    <div class="workspace">
+      <div>
+        <div class="card">
+          <h3>Simulation stage</h3>
+          <div class="pipeline">
+            <div class="zone">Remainder<div id="zRem"></div></div>
+            <div class="zone">Entry<div id="zEntry"></div></div>
+            <div class="zone" id="csZone">Critical Section<div id="zCS"></div></div>
+            <div class="zone">Exit<div id="zExit"></div></div>
+          </div>
+          <p>FIFO semaphore wait queue (front on the left)</p>
+          <div id="queue"></div>
+        </div>
+        <div class="card">
+          <h3>Process controls</h3>
+          <div class="row"><button id="btnAll" class="primary">Trigger All Compete</button><button id="btnAdd">+ Add Process</button><button id="btnRemove">- Remove</button></div>
+          <div id="cards"></div>
+        </div>
+        <div class="card">
+          <div class="row between"><h3>Event log</h3><button id="btnClear">Clear Log</button></div>
+          <ul id="log" aria-live="polite"></ul>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h3>Mode and playback</h3>
+          <label>Mode<select id="mode"><option value="sync">Synchronized</option><option value="unsync">Unsynchronized</option></select></label>
+          <label>Initial semaphore<select id="sem"><option value="1">S = 1 (binary / mutex)</option><option value="2">S = 2 (counting)</option><option value="3">S = 3 (counting)</option></select></label>
+          <div class="row"><button id="btnPlay" class="primary">▶ Play</button><button id="btnStep">Step →</button><button id="btnReset">Reset</button></div>
+          <label>Speed <span id="speedVal">1.0x</span><input id="speed" type="range" min="0.5" max="3" step="0.1" value="1"></label>
+          <button id="case1" class="safe">Run Case 1: Synchronized (Safe)</button>
+          <button id="case2" class="race">Run Case 2: Unsynchronized (Race)</button>
+        </div>
+        <div class="card">
+          <h3>Semaphore status</h3>
+          <dl><dt>S value</dt><dd id="sVal"></dd><dt>State</dt><dd><span id="sState"></span></dd><dt>Occupancy (current / allowed)</dt><dd id="occ"></dd><dt>Blocked processes</dt><dd id="qLen"></dd></dl>
+        </div>
+        <div class="card"><h3>Execution trace</h3><ol id="trace"></ol></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-results" class="view">
+    <div class="card scroll">
+      <h3>Latest run comparison</h3>
+      <table><thead><tr><th>Metric</th><th>Synchronized</th><th>Unsynchronized</th></tr></thead><tbody id="resBody"></tbody></table>
+    </div>
+    <div class="card scroll">
+      <h3>Verification test cases (P1–P3 request together)</h3>
+      <table>
+        <tr><th>Case</th><th>Actual / Expected</th><th>Lost</th><th>Violations</th></tr>
+        <tr><td>Synchronized, S = 1</td><td>3 / 3</td><td>0</td><td>0</td></tr>
+        <tr><td>Unsynchronized</td><td>1 / 3</td><td>2</td><td>2</td></tr>
+        <tr><td>Synchronized, S = 2</td><td>2 / 3</td><td>1</td><td>0</td></tr>
+        <tr><td>Synchronized, S = 3</td><td>1 / 3</td><td>2</td><td>0</td></tr>
+      </table>
+      <p>S &gt; 1 admits several processes by design, so updates can be lost without exceeding the semaphore limit.</p>
+    </div>
+  </section>
+
+  <section id="v-guide" class="view card">
+    <h3>Critical section requirements</h3>
+    <ul>
+      <li><b>Mutual exclusion:</b> only one process executes in the critical section at a time.</li>
+      <li><b>Progress:</b> if the section is free, a waiting process is chosen without indefinite delay.</li>
+      <li><b>Bounded waiting:</b> there is a limit on how often others enter before a waiting process does. The FIFO queue provides this.</li>
+    </ul>
+    <h3>wait(S) and signal(S)</h3>
+    <p>Both are atomic. <code>wait</code> does S--, and blocks the caller if S &lt; 0. <code>signal</code> does S++, and wakes one blocked process if S ≤ 0. A negative S shows how many processes are blocked.</p>
+    <h3>Binary and counting semaphores</h3>
+    <p>A binary semaphore starts at 1 and gives mutual exclusion. A counting semaphore starts at N and admits up to N processes, which suits a pool of N identical resources. It does not protect a single shared variable.</p>
+    <h3>Race condition</h3>
+    <p>The result depends on the order in which processes interleave. Here, two processes read the same old value and both write old + 1, so one increment is lost.</p>
+  </section>
+</main>
+<script src="script.js"></script>
+</body>
+</html>
